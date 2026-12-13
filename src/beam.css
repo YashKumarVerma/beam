@@ -1,0 +1,112 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist-mono";
+
+.beam {
+  --bg: oklch(0.13 0.005 260);
+  --surface: oklch(0.17 0.008 260);
+  --elev: oklch(0.21 0.01 260);
+  --tx: oklch(0.95 0.005 260);
+  --tx2: oklch(0.65 0.01 260);
+  --tx3: oklch(0.45 0.01 260);
+  --acc: oklch(0.72 0.15 145);
+  --acc-soft: oklch(0.72 0.15 145 / 0.12);
+  --danger: oklch(0.7 0.17 25);
+  --line: oklch(0.95 0 0 / 0.08);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--tx);
+  font-family: "Inter Variable", sans-serif;
+  letter-spacing: -0.011em;
+  padding: clamp(24px, 3vw, 40px) clamp(16px, 4vw, 56px) 80px;
+  -webkit-font-smoothing: antialiased;
+}
+.beam .m { font-family: "Geist Mono Variable", monospace; letter-spacing: 0; }
+.beam .lbl { font-size: clamp(0.6875rem, 0.3vw + 0.5rem, 0.8125rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx3); line-height: 1.2; }
+.beam .top { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; }
+.beam .brand { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 10px; }
+.beam .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--acc-soft); display: block; }
+.beam .live { font-size: 12px; color: var(--tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin-left: 16px; }
+
+.beam .stage { max-width: 1200px; margin: clamp(40px, 7vw, 96px) auto 0; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(24px, 4vw, 64px); align-items: end; }
+.beam .stage > * { min-width: 0; }
+.beam .stage.solo { grid-template-columns: 1fr; max-width: 760px; }
+.beam h1 { font-size: clamp(3rem, 7.5vw, 7rem); line-height: 0.92; letter-spacing: -0.045em; font-weight: 600; margin-top: 18px; }
+.beam h1 .dim { color: var(--tx3); }
+.beam .lede { color: var(--tx2); max-width: 400px; margin-top: 24px; line-height: 1.55; font-size: clamp(0.9375rem, 0.4vw + 0.8rem, 1.0625rem); }
+
+.beam .drop { all: unset; box-sizing: border-box; width: 100%; margin-top: 36px; position: relative; display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; cursor: pointer; transition: border-color 0.3s var(--ease); }
+.beam .drop::before { content: ""; position: absolute; inset: 0; background: var(--acc-soft); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--ease); }
+.beam .drop.over { border-color: oklch(0.72 0.15 145 / 0.6); }
+.beam .drop.over::before { transform: scaleX(1); }
+.beam .drop > * { position: relative; }
+.beam .drop:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.beam .drop .plus { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--elev); font-size: 18px; transition: transform 0.4s var(--back); }
+.beam .drop b { font-weight: 500; font-size: 15px; display: block; }
+.beam .drop small { display: block; color: var(--tx3); font-size: 13px; margin-top: 2px; }
+.beam .drop kbd { margin-left: auto; font: 500 11px "Geist Mono Variable", monospace; padding: 2px 6px; border-radius: 5px; background: var(--elev); color: var(--tx2); border: 1px solid var(--line); }
+.beam .progress { height: 3px; border-radius: 99px; background: var(--elev); margin-top: 10px; overflow: hidden; }
+.beam .progress > div { height: 100%; background: var(--acc); transform-origin: left; transition: transform 0.2s linear; }
+.beam .error { color: var(--danger); font-size: 13px; margin-top: 12px; }
+
+.beam .scan { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: clamp(16px, 2vw, 24px); min-width: 0; }
+.beam .scan .head { display: flex; justify-content: space-between; align-items: center; }
+.beam .scan .ready { color: var(--acc); }
+.beam .qrbox { position: relative; margin-top: 16px; background: oklch(0.985 0 0); border-radius: 16px; padding: 18px; aspect-ratio: 1; overflow: hidden; }
+.beam .qrbox svg { display: block; width: 100%; height: 100%; max-width: 100%; }
+.beam .qrbox::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30%; background: linear-gradient(180deg, transparent, oklch(0.72 0.15 145 / 0.22) 85%, oklch(0.72 0.15 145 / 0.9) 100%); transform: translateY(-100%); animation: beam-sweep 2.8s var(--ease) infinite; pointer-events: none; }
+@keyframes beam-sweep { 0% { transform: translateY(-100%); } 70%, 100% { transform: translateY(340%); } }
+.beam .file { display: flex; gap: 14px; align-items: center; margin-top: 16px; min-width: 0; }
+.beam .file .thumb { width: 52px; height: 52px; border-radius: 12px; }
+.beam .file h2 { font-size: clamp(1.0625rem, 1vw + 0.6rem, 1.25rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beam .file p { font-size: 12px; color: var(--tx3); margin-top: 3px; }
+.beam .file > div:last-child { min-width: 0; }
+.beam .preview { margin-top: 16px; width: 100%; height: 120px; border-radius: 12px; }
+.beam .acts { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 16px; }
+.beam .btn { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; font-size: 14px; font-weight: 500; padding: 11px 16px; border-radius: 12px; background: var(--tx); color: var(--bg); transition: transform 0.15s var(--ease), opacity 0.2s; }
+.beam .btn:active { transform: scale(0.97); }
+.beam .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.beam .btn.ghost { background: var(--elev); color: var(--tx2); }
+
+.beam .thumb { flex: none; overflow: hidden; background: var(--elev); display: grid; place-items: center; color: var(--tx2); font: 500 10px "Geist Mono Variable", monospace; letter-spacing: 0.05em; }
+.beam .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
+
+.beam .shelf { max-width: 1200px; margin: clamp(56px, 8vw, 112px) auto 0; }
+.beam .shelf > .lbl { display: flex; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.beam .r { display: grid; grid-template-columns: 48px 64px minmax(0, 1fr) auto auto 32px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); cursor: pointer; transition: transform 0.3s var(--ease); }
+.beam .r:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 4px; }
+.beam .r .idx { color: var(--tx3); font-size: 12px; }
+.beam .r .thumb { width: 64px; height: 48px; border-radius: 10px; }
+.beam .r .nm { font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beam .r .sub { color: var(--tx3); font-size: 12px; margin-top: 2px; }
+.beam .r .sz { color: var(--tx2); font-size: 13px; }
+.beam .r .tg { font-size: 11px; color: var(--tx3); letter-spacing: 0.08em; text-transform: uppercase; min-width: 72px; text-align: right; }
+.beam .r.sel .idx, .beam .r.sel .tg { color: var(--acc); }
+.beam .r .del { all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--tx3); transition: color 0.2s, background 0.2s; }
+.beam .r .del:focus-visible { outline: 2px solid var(--acc); }
+.beam .empty { padding: 28px 0; color: var(--tx3); font-size: 14px; }
+
+@media (hover: hover) {
+  .beam .drop:hover { border-color: oklch(0.72 0.15 145 / 0.4); }
+  .beam .drop:hover::before { transform: scaleX(1); }
+  .beam .drop:hover .plus { transform: rotate(90deg); }
+  .beam .btn:hover { opacity: 0.88; }
+  .beam .r:hover { transform: translateX(6px); }
+  .beam .r:hover .thumb img { transform: scale(1.08); }
+  .beam .r .del:hover { color: var(--danger); background: var(--elev); }
+}
+
+.beam .rise { opacity: 0; transform: translateY(24px); animation: beam-rise 0.8s var(--ease) forwards; }
+@keyframes beam-rise { to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .beam *, .beam *::before, .beam *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+@media (max-width: 760px) {
+  .beam .stage { grid-template-columns: 1fr; }
+  .beam { overflow-x: hidden; }
+  .beam .r { grid-template-columns: 28px 56px minmax(0, 1fr) 32px; gap: 12px; }
+  .beam .r .sz, .beam .r .tg { display: none; }
+}
