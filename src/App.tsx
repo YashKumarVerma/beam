@@ -3,9 +3,9 @@ import { QRCodeSVG } from "qrcode.react"
 import { Trash2 } from "lucide-react"
 import "./beam.css"
 
-type Item = { id: string; name: string; size: number; image: boolean; time: string }
+type Item = { id: string; name: string; size: number; image: boolean; time: string; source: "upload" | "folder" }
 
-const fmt = (b: number) => (b < 1 << 20 ? `${(b / 1024).toFixed(1)} KB` : `${(b / (1 << 20)).toFixed(1)} MB`)
+const fmt = (b: number) => (b < 1024 ? `${b} B` : b < 1 << 20 ? `${(b / 1024).toFixed(1)} KB` : b < 1 << 30 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${(b / (1 << 30)).toFixed(2)} GB`)
 const ago = (t: string) => {
   const s = Math.max(0, (Date.now() - new Date(t).getTime()) / 1000)
   return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`
@@ -27,8 +27,49 @@ function Thumb({ it, className }: { it: Item; className: string }) {
   return <div className={`thumb ${className}`}>{it.image ? <img src={`/t/${it.id}`} alt="" loading="lazy" /> : kind(it)}</div>
 }
 
+type ShelfProps = {
+  title: string
+  items: Item[]
+  current?: Item
+  onSelect: (id: string) => void
+  onRemove?: (id: string) => void
+  empty: string
+  delay: string
+}
+
+function Shelf({ title, items, current, onSelect, onRemove, empty, delay }: ShelfProps) {
+  return (
+    <section className="shelf rise" style={{ animationDelay: delay }}>
+      <div className="lbl"><span>{title}</span><span className="m">{String(items.length).padStart(2, "0")}</span></div>
+      {items.length === 0 && <p className="empty">{empty}</p>}
+      {items.map((it, i) => (
+        <div
+          key={it.id}
+          role="button"
+          tabIndex={0}
+          className={`r ${it.id === current?.id ? "sel" : ""}`}
+          onClick={() => onSelect(it.id)}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(it.id))}
+        >
+          <span className="idx m">{String(i + 1).padStart(2, "0")}</span>
+          <Thumb it={it} className="" />
+          <div style={{ minWidth: 0 }}><div className="nm" title={it.name}>{it.name}</div><div className="sub m">{ago(it.time)}</div></div>
+          <span className="sz m">{fmt(it.size)}</span>
+          <span className="tg">{it.id === current?.id ? "Showing" : kind(it)}</span>
+          {onRemove ? (
+            <button type="button" className="del" aria-label={`Delete ${it.name}`} onClick={(e) => (e.stopPropagation(), onRemove(it.id))}><Trash2 size={16} /></button>
+          ) : (
+            <span />
+          )}
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export default function App() {
   const [base, setBase] = useState("")
+  const [folder, setFolder] = useState<string | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState<{ name: string; p: number } | null>(null)
@@ -38,7 +79,7 @@ export default function App() {
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    fetch("/api/info").then((r) => r.json()).then((d) => setBase(d.base))
+    fetch("/api/info").then((r) => r.json()).then((d) => (setBase(d.base), setFolder(d.folder)))
     fetch("/api/files").then((r) => r.json()).then(setItems)
   }, [])
 
@@ -69,6 +110,8 @@ export default function App() {
     setItems((xs) => xs.filter((x) => x.id !== id))
   }
 
+  const uploads = items.filter((x) => x.source === "upload")
+  const inFolder = items.filter((x) => x.source === "folder")
   const current = items.find((x) => x.id === selected) ?? items[0]
   const url = current ? `${base}/f/${current.id}` : ""
   const copy = () => navigator.clipboard.writeText(url).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))
@@ -121,33 +164,14 @@ export default function App() {
             </div>
             <div className="acts">
               <button type="button" className="btn" onClick={copy}>{copied ? "Copied" : "Copy link"}</button>
-              <button type="button" className="btn ghost" onClick={() => remove(current.id)}>Delete</button>
+              {current.source === "upload" && <button type="button" className="btn ghost" onClick={() => remove(current.id)}>Delete</button>}
             </div>
           </div>
         )}
       </div>
 
-      <section className="shelf rise" style={{ animationDelay: ".4s" }}>
-        <div className="lbl"><span>Available to download</span><span className="m">{String(items.length).padStart(2, "0")}</span></div>
-        {items.length === 0 && <p className="empty">Nothing shared yet. Drop a file above.</p>}
-        {items.map((it, i) => (
-          <div
-            key={it.id}
-            role="button"
-            tabIndex={0}
-            className={`r ${it.id === current?.id ? "sel" : ""}`}
-            onClick={() => setSelected(it.id)}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelected(it.id))}
-          >
-            <span className="idx m">{String(i + 1).padStart(2, "0")}</span>
-            <Thumb it={it} className="" />
-            <div style={{ minWidth: 0 }}><div className="nm" title={it.name}>{it.name}</div><div className="sub m">{ago(it.time)}</div></div>
-            <span className="sz m">{fmt(it.size)}</span>
-            <span className="tg">{it.id === current?.id ? "Showing" : kind(it)}</span>
-            <button type="button" className="del" aria-label={`Delete ${it.name}`} onClick={(e) => (e.stopPropagation(), remove(it.id))}><Trash2 size={16} /></button>
-          </div>
-        ))}
-      </section>
+      <Shelf title="Dropped" items={uploads} current={current} onSelect={setSelected} onRemove={remove} empty="Nothing dropped yet. Drop a file above." delay=".4s" />
+      {folder && <Shelf title={`In ${folder}`} items={inFolder} current={current} onSelect={setSelected} empty="No files in this folder." delay=".5s" />}
     </main>
   )
 }

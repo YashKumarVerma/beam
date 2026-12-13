@@ -11,10 +11,11 @@ import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 if (args.includes("-h") || args.includes("--help")) {
-  console.log(`Usage: beam-qr [--port N] [--dir PATH] [--no-open]
+  console.log(`Usage: beam-qr [FOLDER] [--port N] [--dir PATH] [--no-open]
 
-  --port N     port to listen on (default 4321, or PORT env)
-  --dir PATH   where shared files are stored (default: system temp dir)
+  FOLDER       also offer this folder's files for download (e.g. "beam-qr ." for the current folder)
+  --port N     port to listen on (default 4321, or PORT env; moves up if taken)
+  --dir PATH   where dropped files are stored (default: system temp dir)
   --no-open    don't open the browser
   HOST env     address the QR codes point at (default: auto-detected LAN IP)`);
   process.exit(0);
@@ -24,14 +25,31 @@ const flag = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
+const VALUE_FLAGS = new Set(["--port", "--dir"]);
+let positional;
+for (let i = 0; i < args.length; i++) {
+  if (VALUE_FLAGS.has(args[i])) i++;
+  else if (!args[i].startsWith("-")) {
+    positional = args[i];
+    break;
+  }
+}
+
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const UPLOADS = path.resolve(flag("--dir") || process.env.BEAM_DIR || path.join(os.tmpdir(), "beam"));
 const START_PORT = Number(flag("--port") || process.env.PORT || 4321);
 const IMAGES = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif", ".bmp": "image/bmp" };
+const FOLDER = positional ? path.resolve(positional) : null;
+const FOLDER_LIMIT = 1000;
+const SECRET = crypto.randomBytes(32);
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
 if (!fs.existsSync(path.join(DIST, "index.html"))) {
   console.error(`UI not built: ${DIST} is missing. Run "npm run build" first.`);
+  process.exit(1);
+}
+if (FOLDER && !fs.statSync(FOLDER, { throwIfNoEntry: false })?.isDirectory()) {
+  console.error(`Not a folder: ${FOLDER}`);
   process.exit(1);
 }
 fs.mkdirSync(UPLOADS, { recursive: true });
@@ -55,7 +73,30 @@ const lanIp = () =>
 const isLocal = (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
 const json = (res, code, body) => res.writeHead(code, { "Content-Type": "application/json" }).end(JSON.stringify(body));
 
-const lookup = (id) => {
+const describe = (id, name, file, source) => {
+  const st = fs.statSync(file, { throwIfNoEntry: false });
+  if (!st?.isFile()) return null;
+  return { id, name, size: st.size, image: path.extname(name).toLowerCase() in IMAGES, time: st.mtime.toISOString(), source, file };
+};
+
+const folderFiles = () => {
+  if (!FOLDER) return [];
+  let entries;
+  try {
+    entries = fs.readdirSync(FOLDER, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter((e) => e.isFile() && !e.name.startsWith("."))
+    .map((e) => e.name)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }))
+    .slice(0, FOLDER_LIMIT)
+    .map((name) => describe(crypto.createHmac("sha256", SECRET).update(name).digest("base64url").slice(0, 11), name, path.join(FOLDER, name), "folder"))
+    .filter(Boolean);
+};
+
+const lookupUpload = (id) => {
   if (!/^[\w-]{11}$/.test(id)) return null;
   const dir = path.join(UPLOADS, id);
   let name;
@@ -64,11 +105,10 @@ const lookup = (id) => {
   } catch {
     return null;
   }
-  if (!name) return null;
-  const file = path.join(dir, name);
-  const st = fs.statSync(file);
-  return { id, name, size: st.size, image: path.extname(name).toLowerCase() in IMAGES, time: st.mtime.toISOString(), file };
+  return name ? describe(id, name, path.join(dir, name), "upload") : null;
 };
+
+const lookup = (id) => (/^[\w-]{11}$/.test(id) ? lookupUpload(id) ?? folderFiles().find((f) => f.id === id) ?? null : null);
 const pub = ({ file, ...it }) => it;
 
 const sendFile = (req, res, it, headers) => {
@@ -90,7 +130,7 @@ const routes = async (req, res, base) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
 
-  if (p === "/api/info") return json(res, 200, { base });
+  if (p === "/api/info" && isLocal(req)) return json(res, 200, { base, folder: FOLDER && (path.basename(FOLDER) || FOLDER) });
 
   if (p.startsWith("/f/")) {
     const it = lookup(p.slice(3));
@@ -104,8 +144,8 @@ const routes = async (req, res, base) => {
   if (!isLocal(req)) return res.writeHead(404).end();
 
   if (req.method === "GET" && p === "/api/files") {
-    const items = fs.readdirSync(UPLOADS).map(lookup).filter(Boolean).map(pub);
-    return json(res, 200, items.sort((a, b) => b.time.localeCompare(a.time)));
+    const uploads = fs.readdirSync(UPLOADS).map(lookupUpload).filter(Boolean).sort((a, b) => b.time.localeCompare(a.time));
+    return json(res, 200, [...uploads, ...folderFiles()].map(pub));
   }
 
   if (req.method === "POST" && p === "/api/upload") {
@@ -122,11 +162,11 @@ const routes = async (req, res, base) => {
       fs.rmSync(dir, { recursive: true, force: true });
       return json(res, 400, { error: "upload interrupted" });
     }
-    return json(res, 201, pub(lookup(id)));
+    return json(res, 201, pub(lookupUpload(id)));
   }
 
   if (req.method === "DELETE" && p.startsWith("/api/files/")) {
-    const it = lookup(p.slice(11));
+    const it = lookupUpload(p.slice(11));
     if (it) fs.rmSync(path.dirname(it.file), { recursive: true, force: true });
     return json(res, 200, {});
   }
@@ -167,5 +207,7 @@ const server = http.createServer((req, res) =>
 const port = await listen(server, START_PORT);
 base = `http://${ip}:${port}`;
 const local = `http://localhost:${port}`;
-console.log(`\n  Beam is running\n\n  Laptop   ${local}\n  Phones   ${base}  (same Wi-Fi)\n  Files    ${UPLOADS}\n\n  Ctrl+C to stop\n`);
+const count = FOLDER ? folderFiles().length : 0;
+const shared = FOLDER ? `\n  Folder   ${FOLDER} (${count} file${count === 1 ? "" : "s"})` : "";
+console.log(`\n  Beam is running\n\n  Laptop   ${local}\n  Phones   ${base}  (same Wi-Fi)${shared}\n  Drops    ${UPLOADS}\n\n  Ctrl+C to stop\n`);
 if (!args.includes("--no-open")) open(local);
