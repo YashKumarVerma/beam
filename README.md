@@ -9,15 +9,15 @@ Send files from your laptop to your phone with one scan. Drop or paste a file in
 No install needed, just Node 20+:
 
 ```sh
-npx github:YashKumarVerma/beam
+npx beam-qr
 ```
 
 Beam opens in your browser. Your phone must be on the same Wi-Fi.
 
-The first run downloads and builds the UI, so it takes a minute; later runs start straight away.
+Or install it once with `npm i -g beam-qr` and run `beam`.
 
 ```
-beam [--port N] [--dir PATH] [--no-open]
+beam-qr [--port N] [--dir PATH] [--no-open]
 
   --port N     port to listen on (default 4321, or PORT env; moves up if taken)
   --dir PATH   where shared files are stored (default: system temp dir)

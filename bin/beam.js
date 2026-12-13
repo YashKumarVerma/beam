@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 if (args.includes("-h") || args.includes("--help")) {
-  console.log(`Usage: beam [--port N] [--dir PATH] [--no-open]
+  console.log(`Usage: beam-qr [--port N] [--dir PATH] [--no-open]
 
   --port N     port to listen on (default 4321, or PORT env)
   --dir PATH   where shared files are stored (default: system temp dir)

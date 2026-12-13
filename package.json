@@ -1,9 +1,27 @@
 {
-  "name": "beam",
+  "name": "beam-qr",
   "version": "1.0.0",
   "description": "Send files from your laptop to your phone with one QR scan, over your Wi-Fi.",
+  "keywords": [
+    "file-transfer",
+    "qr",
+    "qr-code",
+    "lan",
+    "wifi",
+    "share",
+    "phone",
+    "cli",
+    "airdrop"
+  ],
+  "homepage": "https://github.com/YashKumarVerma/beam#readme",
+  "bugs": {
+    "url": "https://github.com/YashKumarVerma/beam/issues"
+  },
+  "license": "MIT",
+  "author": "Yash Verma",
   "type": "module",
   "bin": {
+    "beam-qr": "bin/beam.js",
     "beam": "bin/beam.js"
   },
   "files": [
@@ -39,6 +57,5 @@
     "react-dom": "^19.3.1",
     "typescript": "~7.0.2",
     "vite": "^8.3.6"
-  },
-  "private": true
+  }
 }
